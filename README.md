@@ -15,3 +15,4 @@ Edit `src/data/projects.js` — replace placeholder text + add image paths under
 Drop replacement images into `public/assets/mascot.png` and `public/assets/logo.png`.
 "# Tst" 
 "# testing" 
+"# testing" 
