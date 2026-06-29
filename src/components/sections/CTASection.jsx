@@ -83,24 +83,6 @@ const CTASection = () => (
           >
             Email me ↗
           </motion.a>
-          <motion.a
-            href={`https://upwork.com`}
-            target="_blank" rel="noopener noreferrer"
-            whileHover={{ scale: 1.04, y: -2 }}
-            whileTap={{ scale: 0.96 }}
-            style={{
-              display:'inline-flex', alignItems:'center', gap:'8px',
-              fontFamily:'"Inter",sans-serif', fontWeight:600, fontSize:'15px',
-              color:'rgba(0,0,0,0.7)', background:'rgba(0,0,0,0.1)',
-              border:'1.5px solid rgba(0,0,0,0.18)',
-              padding:'12px 28px', borderRadius:'999px', textDecoration:'none',
-              transition:'background 0.18s',
-            }}
-            onMouseEnter={e => e.currentTarget.style.background='rgba(0,0,0,0.15)'}
-            onMouseLeave={e => e.currentTarget.style.background='rgba(0,0,0,0.1)'}
-          >
-            Hire on Upwork
-          </motion.a>
         </div>
       </ScrollReveal>
     </div>

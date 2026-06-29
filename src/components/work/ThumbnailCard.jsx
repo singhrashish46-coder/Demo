@@ -11,12 +11,16 @@
  * - GPU-only transitions (transform + opacity)
  */
 
-import { memo, useRef, useCallback }  from 'react'
+import { memo, useRef, useCallback, useEffect, useState }  from 'react'
 import { motion }                       from 'framer-motion'
+
+const FALLBACK_IMAGE = '/src/assets/hero.png'
 
 const ThumbnailCard = memo(({ thumb, onClick, revealDelay = 0 }) => {
   const numStr = String(thumb.numInCategory).padStart(2, '0')
   const imgRef = useRef(null)
+  const [imageSrc, setImageSrc] = useState(thumb.src || FALLBACK_IMAGE)
+  const [hasErrored, setHasErrored] = useState(false)
 
   /* Subtle image parallax on mouse move */
   const onMouseMove = useCallback(e => {
@@ -33,6 +37,18 @@ const ThumbnailCard = memo(({ thumb, onClick, revealDelay = 0 }) => {
     const img = imgRef.current
     if (img) img.style.transform = 'scale(1) translate(0,0) translateZ(0)'
   }, [])
+
+  useEffect(() => {
+    setImageSrc(thumb.src || FALLBACK_IMAGE)
+    setHasErrored(false)
+  }, [thumb.src])
+
+  const handleImageError = useCallback(() => {
+    if (!hasErrored && imageSrc !== FALLBACK_IMAGE) {
+      setHasErrored(true)
+      setImageSrc(FALLBACK_IMAGE)
+    }
+  }, [hasErrored, imageSrc])
 
   return (
     <motion.article
@@ -66,10 +82,11 @@ const ThumbnailCard = memo(({ thumb, onClick, revealDelay = 0 }) => {
       <div style={{ position: 'relative', aspectRatio: '16 / 9', overflow: 'hidden', background: '#0d1020' }}>
         <img
           ref={imgRef}
-          src={thumb.src}
+          src={imageSrc}
           alt={`${thumb.category} thumbnail ${numStr}`}
           loading="lazy"
           draggable="false"
+          onError={handleImageError}
           onLoad={e => { e.target.style.opacity = '1' }}
           style={{
             width:      '100%', height:    '100%',
@@ -88,6 +105,13 @@ const ThumbnailCard = memo(({ thumb, onClick, revealDelay = 0 }) => {
         {/* Hover overlay */}
         <div className="tc-overlay">
           <span className="tc-pill">View ↗</span>
+        </div>
+
+        {/* Skill fan — reveals the 3 crafts behind every thumbnail */}
+        <div className="tc-skills" aria-hidden="true">
+          <span className="tc-skill tc-skill-1">🎨 Graphic Design</span>
+          <span className="tc-skill tc-skill-2">🎬 Video Editing</span>
+          <span className="tc-skill tc-skill-3">🖱️ Thumbnail Artist</span>
         </div>
 
         {/* Bottom glow */}

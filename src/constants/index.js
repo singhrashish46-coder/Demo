@@ -23,6 +23,20 @@ export const FILTER_CATEGORIES = [
   { id: 'decks',      label: 'Decks' },
 ]
 
+export const THUMBNAIL_CATEGORIES = [
+  { id: 'all',                   label: 'All' },
+  { id: 'pov-history',           label: 'POV History' },
+  { id: 'educational-explainer', label: 'Educational / Explainer' },
+  { id: 'fitness-health',        label: 'Fitness & Health' },
+  { id: 'storytelling-fantasy',  label: 'Storytelling / Fantasy' },
+  { id: 'boomer-stories',        label: 'Boomer Stories' },
+  { id: 'wildlife-animal',       label: 'Wildlife / Animal' },
+  { id: 'documentary-crime',     label: 'Documentary & Crime' },
+  { id: 'sleep-mystery',         label: 'Sleep & Mystery' },
+  { id: 'automotive',            label: 'Automotive' },
+  { id: 'space-science',         label: 'Space & Science' },
+]
+
 export const PROOF_STATS = [
   { num: '200', suffix: '+',  desc: 'Thumbnails delivered' },
   { num: '100', suffix: '%',  desc: 'Job Success Score on Upwork' },

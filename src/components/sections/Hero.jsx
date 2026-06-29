@@ -5,9 +5,41 @@
  * CTA: magnetic button that tracks mouse.
  */
 
-import { useRef, useCallback, useState } from 'react'
-import { motion }         from 'framer-motion'
+import { useRef, useCallback, useState, useEffect } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import { TRUST_CHIPS }    from '@constants'
+
+/* ── Rotating role badge ──────────────────────────────────────────────
+   Cycles through the 3 crafts behind every project — a small, creative
+   nod that this isn't "just" thumbnails: it's design + edit + motion. */
+const ROLES = ['Thumbnail Design', 'Graphic Design', 'Video Editing']
+
+const RotatingRole = () => {
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setI(n => (n + 1) % ROLES.length), 2200)
+    return () => clearInterval(id)
+  }, [])
+  return (
+    <span style={{
+      position: 'relative', display: 'inline-block',
+      minWidth: '17ch', height: '1.4em', verticalAlign: 'middle', overflow: 'hidden',
+    }}>
+      <AnimatePresence mode="wait">
+        <motion.span
+          key={ROLES[i]}
+          initial={{ y: 10, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: -10, opacity: 0 }}
+          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+          style={{ position: 'absolute', left: 0, top: 0, whiteSpace: 'nowrap' }}
+        >
+          {ROLES[i]}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  )
+}
 
 /* ── Word-reveal headline ────────────────────────────────────────────── */
 const Reveal = ({ children, delay = 0 }) => (
@@ -23,6 +55,11 @@ const Reveal = ({ children, delay = 0 }) => (
 )
 
 /* ── Magnetic CTA ────────────────────────────────────────────────────── */
+/* Max distance (px) the button is allowed to drift toward its neighbour.
+   Keeps the "magnetic" feel without ever overlapping the next element. */
+const MAGNETIC_MAX = 8
+const clamp = (v, max) => Math.max(-max, Math.min(max, v))
+
 const MagneticBtn = ({ href, children, variant = 'yellow' }) => {
   const ref = useRef(null)
   const [pos, setPos] = useState({ x: 0, y: 0 })
@@ -30,8 +67,9 @@ const MagneticBtn = ({ href, children, variant = 'yellow' }) => {
   const onMove = useCallback(e => {
     const r = ref.current?.getBoundingClientRect()
     if (!r) return
-    setPos({ x: (e.clientX - r.left - r.width  / 2) * 0.28,
-             y: (e.clientY - r.top  - r.height / 2) * 0.28 })
+    const rawX = (e.clientX - r.left - r.width  / 2) * 0.28
+    const rawY = (e.clientY - r.top  - r.height / 2) * 0.28
+    setPos({ x: clamp(rawX, MAGNETIC_MAX), y: clamp(rawY, MAGNETIC_MAX) })
   }, [])
   const onLeave = () => setPos({ x: 0, y: 0 })
 
@@ -143,7 +181,7 @@ export default function Hero() {
                   background: '#FFD400', flexShrink: 0,
                   boxShadow: '0 0 10px rgba(255,212,0,0.9)',
                 }} />
-                Thumbnail Design · Top Rated Upwork
+                <RotatingRole /> · Top Rated Upwork
               </span>
             </motion.div>
 

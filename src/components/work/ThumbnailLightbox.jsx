@@ -17,6 +17,8 @@ import { useState, useEffect, useCallback,
          useRef, useMemo }                  from 'react'
 import { motion, AnimatePresence }          from 'framer-motion'
 
+const FALLBACK_IMAGE = '/src/assets/hero.png'
+
 /* ── Slide variants ─────────────────────────────────────────────────── */
 const SLIDE = {
   enter : d => ({ x: d > 0 ? '100%' : '-100%', opacity: 0, scale: 0.97 }),
@@ -26,39 +28,51 @@ const SLIDE = {
 
 /* ── Arrow ──────────────────────────────────────────────────────────── */
 const Arr = ({ dir, onClick }) => (
-  <motion.button
-    onClick={e => { e.stopPropagation(); onClick() }}
-    whileHover={{ scale: 1.1, backgroundColor: 'rgba(255,212,0,0.14)', borderColor: 'rgba(255,212,0,0.5)' }}
-    whileTap={{ scale: 0.88 }}
-    aria-label={dir === 'left' ? 'Previous' : 'Next'}
+  <div
     style={{
       position:'absolute', top:'50%', [dir === 'left' ? 'left' : 'right']: '14px',
       transform:'translateY(-50%)', zIndex:6,
       width:'clamp(40px,4.5vw,52px)', height:'clamp(40px,4.5vw,52px)',
-      borderRadius:'50%', border:'1px solid rgba(255,255,255,0.2)',
-      background:'rgba(0,0,0,0.65)', color:'#fff',
-      display:'flex', alignItems:'center', justifyContent:'center',
-      cursor:'pointer', backdropFilter:'blur(12px)',
-      transition:'background 0.18s, border-color 0.18s',
-      WebkitTapHighlightColor:'transparent',
     }}
   >
-    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-      {dir === 'left'
-        ? <path d="M13 5L7 10L13 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        : <path d="M7 5L13 10L7 15"  stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>}
-    </svg>
-  </motion.button>
+    <motion.button
+      onClick={e => { e.stopPropagation(); onClick() }}
+      whileHover={{ scale: 1.1, backgroundColor: 'rgba(255,212,0,0.14)', borderColor: 'rgba(255,212,0,0.5)' }}
+      whileTap={{ scale: 0.88 }}
+      aria-label={dir === 'left' ? 'Previous' : 'Next'}
+      style={{
+        width:'100%', height:'100%',
+        borderRadius:'50%', border:'1px solid rgba(255,255,255,0.2)',
+        background:'rgba(0,0,0,0.65)', color:'#fff',
+        display:'flex', alignItems:'center', justifyContent:'center',
+        cursor:'pointer', backdropFilter:'blur(12px)',
+        transition:'background 0.18s, border-color 0.18s',
+        WebkitTapHighlightColor:'transparent',
+      }}
+    >
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        {dir === 'left'
+          ? <path d="M13 5L7 10L13 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          : <path d="M7 5L13 10L7 15"  stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>}
+      </svg>
+    </motion.button>
+  </div>
 )
 
 /* ── Main ─────────────────────────────────────────────────────────────── */
 const ThumbnailLightbox = ({ thumbnails, startIndex, isOpen, onClose }) => {
   const [idx, setIdx] = useState(startIndex)
   const [dir, setDir] = useState(1)
+  const [imageSrc, setImageSrc] = useState(thumbnails[startIndex]?.src || FALLBACK_IMAGE)
   const savedY = useRef(0)
   const touchX = useRef(null)
+  const cloudRef = useRef(null)
 
   useEffect(() => { if (isOpen) setIdx(startIndex) }, [isOpen, startIndex])
+
+  useEffect(() => {
+    setImageSrc(thumbnails[idx]?.src || FALLBACK_IMAGE)
+  }, [idx, thumbnails])
 
   /* Preload adjacent */
   useEffect(() => {
@@ -72,6 +86,10 @@ const ThumbnailLightbox = ({ thumbnails, startIndex, isOpen, onClose }) => {
 
   const next = useCallback(() => { setDir(1);  setIdx(i => (i + 1) % thumbnails.length) }, [thumbnails.length])
   const prev = useCallback(() => { setDir(-1); setIdx(i => (i - 1 + thumbnails.length) % thumbnails.length) }, [thumbnails.length])
+
+  const handleImageError = useCallback(() => {
+    setImageSrc(FALLBACK_IMAGE)
+  }, [])
 
   /* Keyboard */
   useEffect(() => {
@@ -96,6 +114,21 @@ const ThumbnailLightbox = ({ thumbnails, startIndex, isOpen, onClose }) => {
     }
   }, [isOpen])
 
+  /* Cloudy gradient backdrop follows cursor */
+  useEffect(() => {
+    if (!isOpen) return
+    const el = cloudRef.current
+    if (!el) return
+    const onMove = e => {
+      const x = (e.clientX / window.innerWidth)  * 100
+      const y = (e.clientY / window.innerHeight) * 100
+      el.style.setProperty('--mx', `${x}%`)
+      el.style.setProperty('--my', `${y}%`)
+    }
+    window.addEventListener('mousemove', onMove, { passive: true })
+    return () => window.removeEventListener('mousemove', onMove)
+  }, [isOpen])
+
   /* Swipe */
   const onTS = e => { touchX.current = e.touches[0].clientX }
   const onTE = e => {
@@ -118,7 +151,10 @@ const ThumbnailLightbox = ({ thumbnails, startIndex, isOpen, onClose }) => {
             transition={{ duration: 0.22 }}
             onClick={onClose}
             style={{ position:'fixed', inset:0, zIndex:9000, background:'rgba(0,0,0,0.97)', backdropFilter:'blur(24px)', WebkitBackdropFilter:'blur(24px)' }}
-          />
+          >
+            {/* Cloudy gradient that drifts with the cursor */}
+            <div ref={cloudRef} className="tlb-cloud" aria-hidden="true" />
+          </motion.div>
         )}
       </AnimatePresence>
 
@@ -173,9 +209,10 @@ const ThumbnailLightbox = ({ thumbnails, startIndex, isOpen, onClose }) => {
                   style={{ position:'absolute', inset:0, display:'flex', alignItems:'center', justifyContent:'center' }}
                 >
                   <img
-                    src={thumb.src}
+                    src={imageSrc}
                     alt={`${thumb.category} ${String(thumb.numInCategory).padStart(2,'0')}`}
                     draggable="false"
+                    onError={handleImageError}
                     style={{ maxWidth:'100%', maxHeight:'100%', width:'auto', height:'auto', objectFit:'contain', borderRadius:'clamp(8px,1vw,14px)', display:'block', userSelect:'none', WebkitUserSelect:'none', boxShadow:'0 32px 80px rgba(0,0,0,0.7)' }}
                   />
                 </motion.div>
